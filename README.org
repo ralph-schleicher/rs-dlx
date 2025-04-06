@@ -6,6 +6,7 @@ A Common Lisp implementation of [[https://en.wikipedia.org/wiki/Knuth%27s_Algori
 Knuth's example from the “[[https://arxiv.org/abs/cs/0011047][Dancing Links]]” paper.
 #+BEGIN_EXAMPLE lisp
 (ql:quickload "rs-dlx")
+
 (use-package :rs-dlx)
 
 ;; Define the incidence matrix.
