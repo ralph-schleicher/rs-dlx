@@ -37,7 +37,8 @@
   (:nicknames :rs-dlx-sudoku)
   (:use :common-lisp
         :iterate)
-  (:export #:solve)
+  (:export #:solve*
+           #:solve)
   (:documentation
    "A Sudoku solver based on RS-DLX."))
 
@@ -48,7 +49,7 @@
 
 (defun make-board ()
   "Create a new Sudoku board."
-  (make-array '(9 9) :initial-element ()))
+  (make-array '(9 9) :displaced-to (make-array 81 :initial-element ())))
 
 (defun make-marks ()
   "Create a fresh list of pencil marks."
@@ -168,7 +169,7 @@ Return the row index, column index, and number as multiple values."
           (decf j 81))
     (incf j 81)
     ;; Block constraints.  All possibilities for a number in a 3×3 block.
-    ;; Blocks are numbered sequentially in row major mode.
+    ;; Blocks are numbered sequentially in row-major order.
     ;;
     ;; B1N1 = {R1C1N1, R1C2N1, R1C3N1, R2C1N1, R2C2N1, R2C3N1, R3C1N1, R3C2N1, R3C3N1}
     (setf i 0)
@@ -195,47 +196,110 @@ List elements are cons cells of the form ‘(ROW . COLUMNS)’ where ROW
 is a row name and COLUMNS is a list of column indices of all non-null
 matrix elements of this row.")
 
-(defun solve (&rest sequences)
+(defun row-major-index (row column)
+  "Return the row-major index of a cell of a Sudoku board.
+
+Arguments ROW and COLUMN are the row index and column index
+ of the cell."
+  (declare (type fixnum row column))
+  (+ (* row 9) column))
+
+(defun make-result (matrix solution)
+  "Verify the solution of a Sudoku puzzle and create the result.
+
+First argument MATRIX is the incidence matrix of the Sudoku puzzle.
+Second argument SOLUTION is a solution of the Sudoku puzzle.  Value
+ is a list of row indices of MATRIX.
+
+Return value is a vector with 81 elements representing the cells of
+a Sudoku board in row-major order.  Each vector element is a number
+in the range from 1 to 9 inclusive."
+  (let ((result (make-array 81 :element-type 'fixnum :initial-element 0)))
+    (iter (for index :in solution)
+          (multiple-value-bind (row column number)
+              (decode-name (rs-dlx:row-name matrix index))
+            ;; Check actual solution with initial possibilities.
+            (for value = (aref *board* row column))
+            (if (if (givenp value)
+                    (= number value)
+                  (member number value))
+                (setf (aref result (row-major-index row column)) number)
+              (error 'program-error))))
+    (when (some #'zerop result)
+      (error 'program-error))
+    ;; Return value.
+    result))
+
+(defun coerce-result (result result-type)
+  "Convert the result of a Sudoku puzzle to a different type."
+  (check-type result (vector fixnum 81))
+  (ecase result-type
+    (list
+     (coerce result 'list))
+    (string
+     (map 'string #'digit-char result))
+    (vector
+     result)
+    (array
+     (make-array '(9 9) :element-type 'fixnum :displaced-to result))))
+
+(defun solve* (sequence &key result-type (maximum-number-of-solutions 1) search-tree)
   "Solve a Sudoku puzzle.
 
-Arguments are sequences of numbers in the range from 1 to 9 inclusive
- or characters in the range from ‘1’ to ‘9’ inclusive.  All sequences
- are rearranged to a 9×9 matrix in row major layout.  The number 0,
- the symbol ‘nil’, the space character ‘ ’, and the character
- ‘.’ (period) represent non-given numbers.
+Argument SEQUENCE is a sequence of numbers in the range from 1 to 9
+ inclusive or characters in the range from ‘1’ to ‘9’ inclusive.  The
+ sequence is rearranged to a 9×9 matrix in row-major layout.  The
+ number 0, the symbol ‘nil’, the space character ‘ ’, and the
+ character ‘.’ \(period\) represent non-given numbers.
+Keyword argument RESULT-TYPE determines the data type of a solution.
+ Value is either ‘list’, ‘string’, ‘vector’, or ‘array’ to return a
+ solution as a list of integers, a string, a vector of integers, or
+ a two-dimensional array of integers respectively.  A value of ‘nil’
+ means to derive the result type from the type of the SEQUENCE
+ argument.
+Keyword arguments MAXIMUM-NUMBER-OF-SOLUTIONS and SEARCH-TREE are
+ forwarded to the ‘rs-dlx:solve’ function.
 
-Value is a 9×9 array of integers in the range from 1 to 9 inclusive
-which is one possible solution of the Sudoku puzzle."
+Return value is a list of results.  A value of ‘nil’, i.e. the empty
+list, means that no solution exists.  Secondary value is the search
+tree."
+  (check-type sequence sequence)
+  (check-type maximum-number-of-solutions (or alexandria:positive-fixnum null))
+  (check-type result-type (member nil list string vector array))
+  (when (null result-type)
+    (setf result-type (etypecase sequence
+                        (list 'list)
+                        (string 'string)
+                        (vector 'vector))))
   (let ((*board* (make-board)))
     ;; Import the board.
-    (let ((vector (apply #'concatenate 'vector sequences)))
+    (let ((board (array-displacement *board*))
+          (vector (coerce sequence 'vector)))
       (unless (= (length vector) 81)
         (error "Wrong number of elements."))
       (iter (for pos :from 0 :below 81)
-            (multiple-value-bind (row column)
-                (truncate pos 9)
-              (setf (aref *board* row column)
-                    (ecase (aref vector pos)
-                      ((1 #\1) 1)
-                      ((2 #\2) 2)
-                      ((3 #\3) 3)
-                      ((4 #\4) 4)
-                      ((5 #\5) 5)
-                      ((6 #\6) 6)
-                      ((7 #\7) 7)
-                      ((8 #\8) 8)
-                      ((9 #\9) 9)
-                      ;; Empty field.
-                      ((nil 0 #\Space #\.)
-                       (make-marks)))))))
+            (for value = (ecase (aref vector pos)
+                           ((1 #\1) 1)
+                           ((2 #\2) 2)
+                           ((3 #\3) 3)
+                           ((4 #\4) 4)
+                           ((5 #\5) 5)
+                           ((6 #\6) 6)
+                           ((7 #\7) 7)
+                           ((8 #\8) 8)
+                           ((9 #\9) 9)
+                           ;; Empty field.
+                           ((nil 0 #\Space #\. #\·) ;middle dot
+                            (make-marks))))
+            (setf (aref board pos) value)))
     ;; Initial cleanup.
     (iter (for row :from 0 :below 9)
           (iter (for column :from 0 :below 9)
                 (for value = (aref *board* row column))
                 (when (givenp value)
                   (eliminate value row column))))
-    ;; Solve the board.
-    (let ((matrix (rs-dlx:make-matrix 0 324)) failure)
+    ;; Create the incidence matrix.
+    (let ((matrix (rs-dlx:make-matrix 0 324)))
       (iter (for row :from 0 :below 9)
             (iter (for column :from 0 :below 9)
                   (for value = (aref *board* row column))
@@ -243,18 +307,31 @@ which is one possible solution of the Sudoku puzzle."
                         (for name = (encode-name row column number))
                         (for cell = (assoc name sudoku-matrix-elements))
                         (rs-dlx:add-matrix-row matrix (cdr cell) :name name))))
-      (iter (for index :in (first (time (rs-dlx:solve matrix))))
-            (multiple-value-bind (row column number)
-                (decode-name (rs-dlx:row-name matrix index))
-              ;; Check actual solution with initial possibilities.
-              (for value = (aref *board* row column))
-              (if (if (givenp value)
-                      (= number value)
-                    (member number value))
-                  (setf (aref *board* row column) number)
-                (progn
-                  (format *trace-output* "Error in cell (~A ~A), solver found ~A but should be ~S.~%" row column number value)
-                  (setf failure t)))))
-      (unless failure *board*))))
+      ;; Solve the puzzle.
+      (multiple-value-bind (solutions search-tree)
+          (rs-dlx:solve matrix
+                        :maximum-number-of-solutions maximum-number-of-solutions
+                        :search-tree search-tree
+                        :if-does-not-exist nil
+                        :raw t)
+        ;; Return values.
+        (values
+         (mapcar (lambda (solution)
+                   (coerce-result (make-result matrix solution) result-type))
+                 solutions)
+         search-tree)))))
+
+(defun solve (&rest sequences)
+  "Solve a Sudoku puzzle.
+
+Arguments are sequences of numbers in the range from 1 to 9 inclusive
+ or characters in the range from ‘1’ to ‘9’ inclusive.  All sequences
+ are rearranged to a 9×9 matrix in row-major layout.  The number 0,
+ the symbol ‘nil’, the space character ‘ ’, and the character ‘.’
+ \(period\) represent non-given numbers.
+
+Value is a 9×9 array of integers in the range from 1 to 9 inclusive
+which is one possible solution of the Sudoku puzzle."
+  (first (solve* (apply #'concatenate 'vector sequences) :result-type 'array)))
 
 ;;; sudoku.lisp ends here
