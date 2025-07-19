@@ -34,6 +34,10 @@
 ;;; Commentary:
 
 ;; Donald E. Knuth: “Dancing Links”, ‹https://arxiv.org/abs/cs/0011047›.
+;;
+;; The comments at the beginning of the ‘choose-column’, ‘cover-column’,
+;;‘uncover-column’, and ‘search’ function definition are excerpts from
+;; Knuth's paper.
 
 ;;; Code:
 
