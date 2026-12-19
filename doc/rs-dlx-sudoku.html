@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+ <head>
+  <meta charset="utf-8"/>
+  <title>RS-DLX Sudoku</title>
+  <style type="text/css">
+   *{margin:0;border:0;padding:0}
+   body{color:#000;background-color:#fff;font-family:sans-serif;padding:1em;min-width:46em}
+   a{color:inherit;background-color:transparent;text-decoration:none}
+   table{border-collapse:collapse}
+   div.title{padding:1em}
+   div.subtitle{padding:1em}
+   div.prologue{padding:1em}
+   div.epilogue{padding:1em}
+   span.category{color:#212121;font-style:italic}
+   span.package,span.symbol{color:#212121;font-weight:700;white-space:nowrap}
+   span.lambda-list{color:#616161}
+   span.lambda-list-keyword{color:#388E3C;white-space:nowrap}
+   span.keyword{color:#212121;white-space:nowrap}
+   span.variable{color:#212121;font-style:italic;white-space:nowrap}
+   span.init-form{white-space:nowrap}
+   span.method-specializers{color:#616161}
+   span.method-specializer{color:#212121;white-space:nowrap}
+   span.method-qualifier{color:#212121;white-space:nowrap}
+   span.error{color:#f57c00}
+   div.contents{padding:1em}
+   div.contents-listing{padding:1em}
+   div.contents-listing ul{list-style-type:none}
+   @media all and (min-width:68em){div.contents-listing{column-count:2;column-gap:2em}}
+   div.definition{padding:1em}
+   div.signature{background-color:#F5F5F5;padding:1ex 1em}
+   table.signature td.symbol{text-align:left;vertical-align:baseline;white-space:nowrap;padding-right:.5em}
+   table.signature td.lambda-list{text-align:left;vertical-align:baseline;width:100%}
+   table.signature td.category{text-align:right;vertical-align:baseline;white-space:nowrap;padding-left:1.5em}
+   div.documentation{padding:1em}
+  </style>
+ </head>
+ <body>
+  <div class="title">
+   <h1>RS-DLX Sudoku</h1>
+  </div>
+  <div class="prologue">
+   <pre>A Sudoku solver based on RS-DLX.</pre>
+  </div>
+  <div class="contents" id="contents">
+   <h2>Contents</h2>
+   <div class="contents-listing">
+    <ul>
+     <li>
+      <a href="#r7rbrcc7">
+       <span class="category">Function</span>
+       <span class="symbol">solve</span>
+      </a>
+     </li>
+     <li>
+      <a href="#hapz3mxh">
+       <span class="category">Function</span>
+       <span class="symbol">solve*</span>
+      </a>
+     </li>
+    </ul>
+   </div>
+  </div>
+  <div class="dictionary">
+   <div class="definition" id="r7rbrcc7">
+    <div class="signature">
+     <table class="signature">
+      <colgroup>
+       <col />
+       <col />
+       <col />
+      </colgroup>
+      <tbody>
+       <tr>
+	<td class="symbol"><a href="#contents"><span class="symbol">solve</span></a></td>
+	<td class="lambda-list"><span class="lambda-list">(<span class="lambda-list-keyword">&amp;rest</span> <span class="variable">sequences</span>)</span></td>
+	<td class="category"><span class="category">Function</span></td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+    <div class="documentation">
+     <pre>Solve a Sudoku puzzle.
+
+Arguments are sequences of numbers in the range from 1 to 9 inclusive
+ or characters in the range from ‘1’ to ‘9’ inclusive.  All sequences
+ are rearranged to a 9×9 matrix in row-major layout.  The number 0,
+ the symbol ‘nil’, the space character ‘ ’, and the character ‘.’
+ (period) represent non-given numbers.
+
+Value is a 9×9 array of integers in the range from 1 to 9 inclusive
+which is one possible solution of the Sudoku puzzle.</pre>
+    </div>
+   </div>
+   <div class="definition" id="hapz3mxh">
+    <div class="signature">
+     <table class="signature">
+      <colgroup>
+       <col />
+       <col />
+       <col />
+      </colgroup>
+      <tbody>
+       <tr>
+	<td class="symbol"><a href="#contents"><span class="symbol">solve*</span></a></td>
+	<td class="lambda-list"><span class="lambda-list">(<span class="variable">sequence</span> <span class="lambda-list-keyword">&amp;key</span> <span class="variable">result-type</span> <span class="variable">maximum-number-of-solutions</span> <span class="variable">search-tree</span>)</span></td>
+	<td class="category"><span class="category">Function</span></td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+    <div class="documentation">
+     <pre>Solve a Sudoku puzzle.
+
+Argument SEQUENCE is a sequence of numbers in the range from 1 to 9
+ inclusive or characters in the range from ‘1’ to ‘9’ inclusive.  The
+ sequence is rearranged to a 9×9 matrix in row-major layout.  The
+ number 0, the symbol ‘nil’, the space character ‘ ’, and the
+ character ‘.’ (period) represent non-given numbers.
+Keyword argument RESULT-TYPE determines the data type of a solution.
+ Value is either ‘list’, ‘string’, ‘vector’, or ‘array’ to return a
+ solution as a list of integers, a string, a vector of integers, or
+ a two-dimensional array of integers respectively.  A value of ‘nil’
+ means to derive the result type from the type of the SEQUENCE
+ argument.
+Keyword arguments MAXIMUM-NUMBER-OF-SOLUTIONS and SEARCH-TREE are
+ forwarded to the ‘rs-dlx:solve’ function.
+
+Return value is a list of results.  A value of ‘nil’, i.e. the empty
+list, means that no solution exists.  Secondary value is the search
+tree.</pre>
+    </div>
+   </div>
+  </div>
+ </body>
+</html>
