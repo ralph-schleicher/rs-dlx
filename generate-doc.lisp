@@ -36,26 +36,14 @@
 (in-package :common-lisp-user)
 
 (quicklisp:quickload "rs-dlx")
+(quicklisp:quickload "rs-dlx/sudoku")
 (quicklisp:quickload "rs-doc") ;private
 
 (in-package :rs-doc-user)
 
-(let ((*lambda-list-init-form* nil))
-  (let ((data (gather-doc
-               :title "RS-DLX"
-	       :package :rs-dlx
-               :undocumented t))
-        (doc-dir (merge-pathnames
-		  (make-pathname :directory '(:relative "doc"))
-		  (asdf:system-source-directory "rs-dlx"))))
-    (generate-doc
-     :data data
-     :output-format :html
-     :output (merge-pathnames "rs-dlx.html" doc-dir))
-    (generate-doc
-     :data data
-     :output-format :text
-     :output (merge-pathnames "rs-dlx.txt" doc-dir))
-    (values)))
+(let ((*default-pathname-defaults* (asdf:system-relative-pathname "rs-dlx" "doc/")))
+  (rs-doc :title "RS-DLX")
+  (rs-doc :title "RS-DLX Sudoku")
+  ())
 
 ;;; generate-doc.lisp ends here
